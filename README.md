@@ -44,33 +44,64 @@ Open the app on port 4200. The development server uses `http://localhost:8080/ap
 
 The backend creates these local development accounts at startup. You can also register a new customer at `/register`.
 
-| Email | Demo password | Role | What to try |
+| Email | Demo password | Role | Airline |
 | --- | --- | --- | --- |
-| `customer1@skyline.com` | `customer123` | `CUSTOMER` | Book a flight and view it in the customer's booking history. |
-| `seller1@skyline.com` | `seller123` | `AIRLINE_SELLER` | Register aircraft, schedule legs and manage extras for Avianca. |
-| `airline1@skyline.com` | `airline123` | `AIRLINE_ADMIN` | Manage Avianca's inventory and register its sellers. |
-| `airline2@skyline.com` | `airline123` | `AIRLINE_ADMIN` | Manage Wingo's inventory and sellers. |
-| `admin@skyline.com` | `admin123` | `ADMIN` | Create airlines, register their administrators and view the fleet ranking. |
+| `customer1@skyline.com` | `customer123` | `CUSTOMER` | — |
+| `seller1@skyline.com` | `seller123` | `AIRLINE_SELLER` | Avianca |
+| `airline1@skyline.com` | `airline123` | `AIRLINE_ADMIN` | Avianca |
+| `airline2@skyline.com` | `airline123` | `AIRLINE_ADMIN` | Wingo |
+| `admin@skyline.com` | `admin123` | `ADMIN` | — |
 
-## Main features
+## Screens
 
-- **Compare itineraries.** Search by airports, travel dates and passenger count. For a round trip, the catalogue filters return options to the selected outbound airline and arrival time.
-- **Customize a booking.** Enter passenger details, select seats on the cabin map for each leg, adjust luggage by passenger and browse optional services before reviewing the total.
-- **Pay and review reservations.** The checkout screen shows the time left to pay and the result of the simulated charge. Signed-in customers can open their history and cancel pending bookings.
-- **Manage airline operations.** Airline staff can choose an aircraft from their fleet when scheduling a leg and maintain the extras travelers see. Platform administrators can compare fleet sizes and manage airline accounts.
+### Public
 
-### Screens and roles
-
-| Who can use it | Routes | What to try |
+| Route | Screen | What it does |
 | --- | --- | --- |
-| Visitors | `/`, `/catalogue` | Explore featured destinations and airlines, inspect their extras, and search by route, date and passenger count. |
-| Signed-out visitors | `/login`, `/register` | Sign in or create a customer account. |
-| Travelers, including guests | `/book`, `/passengers`, `/seat-selector` | Confirm the itinerary, enter the holder and passenger details, and assign or release seats by leg. |
-| Travelers, including guests | `/luggage`, `/extra-services`, `/payment`, `/confirmation` | Adjust bags per passenger, search the paginated catalogue of active extras as you type, pay and review the confirmed booking. |
-| Signed-in customers | `/my-bookings` | View bookings made with the account and cancel a pending one. |
-| Airline administrators and sellers | `/airline`, `/airline/aircrafts`, `/airline/legs`, `/airline/extra-services` | Register aircraft, schedule a leg using an aircraft from the fleet, browse paginated legs, and search, create or retire extras. |
-| Airline administrators | `/airline/sellers` | List and register sellers for their own airline. |
-| Platform administrators | `/admin`, `/admin/airlines`, `/admin/airline-admins` | View the fleet ranking, create airlines, and list or register an airline's administrators. |
+| `/` | Home | Shows featured destinations and airlines with their extra services, using data from the backend. |
+| `/login` | Sign in | Validates sign-in details and saves the JWT. Available to signed-out visitors through `guestGuard`. |
+| `/register` | Register | Creates a customer account. Available to signed-out visitors through `guestGuard`. |
+| `/catalogue` | Flight search | Shows one-way and round-trip results as cards. Search by origin, destination, date and passenger count. Return options match the outbound airline and depart after the outbound flight arrives. |
+
+### Booking flow
+
+| Route | Screen | What it does |
+| --- | --- | --- |
+| `/book` | Flight summary | Confirms the chosen flights and creates a booking. |
+| `/passengers` | Passengers | Collects passenger details and identifies the booking holder. |
+| `/seat-selector` | Seats | Shows a cabin map for each leg so travelers can select or release seats. |
+| `/luggage` | Luggage | Lets travelers adjust bags for each passenger. |
+| `/extra-services` | Extra services | Shows active services in a paginated catalogue with Previous and Next controls, a page count and text search that waits briefly after typing. |
+| `/payment` | Payment | Displays the remaining time, the booking total and the simulated payment form. |
+| `/confirmation` | Confirmation | Summarizes the paid booking. |
+
+`leaveBookingGuard` prompts travelers before they leave an unfinished step from passenger details through payment. If they confirm, the app requests cancellation and clears the local booking state. [Checkout guard](src/app/guards/leave-booking-guard.ts)
+
+### Customers (`CUSTOMER`)
+
+| Route | Screen | What it does |
+| --- | --- | --- |
+| `/my-bookings` | My bookings | Shows bookings linked to the signed-in customer and lets them cancel pending bookings. |
+
+### Airline staff (`AIRLINE_ADMIN` and `AIRLINE_SELLER`)
+
+| Route | Screen | What it does |
+| --- | --- | --- |
+| `/airline` | My airline | Opens the airline dashboard. |
+| `/airline/aircrafts` | Aircraft | Lists the airline's fleet and registers aircraft. |
+| `/airline/legs` | Flight legs | Lists scheduled legs with pagination and lets staff schedule a leg using an aircraft from their fleet. |
+| `/airline/extra-services` | Extra services | Lists services with search and pagination and lets staff create or remove them. |
+| `/airline/sellers` | Sellers | Lists and registers sellers for the airline. Available to `AIRLINE_ADMIN` only. |
+
+### Platform administrators (`ADMIN`)
+
+| Route | Screen | What it does |
+| --- | --- | --- |
+| `/admin` | Administration | Opens the platform dashboard and shows the fleet ranking. |
+| `/admin/airlines` | Airlines | Lists airlines and lets administrators create airlines. |
+| `/admin/airline-admins` | Airline administrators | Lists and registers administrators for a selected airline. |
+
+On protected routes, `roleGuard` sends signed-out visitors to the sign-in page and redirects users with an ineligible role to the home page with a notice. The menu reflects the signed-in user's role. Spring Boot validates the token and enforces permissions on protected API requests.
 
 ## Architecture
 
@@ -78,7 +109,7 @@ Skyline Web is an Angular 22 single-page application. The router maps each URL t
 
 **API access.** Pages call Angular services grouped by resource, such as flights, bookings and airlines. These services use `HttpClient` and RxJS to exchange JSON with Spring Boot. Interfaces in `flights/` describe the request and response shapes, and the environment configuration selects the API address. The backend owns prices, availability and booking status. [Booking API client](src/app/services/booking.ts) · [Backend API mapping](https://github.com/Joab-SC/skyline#domain-to-api-mapping)
 
-**State and access.** Angular signals expose the current session and itinerary to components. `BookingFlowService` keeps the itinerary and booking ID in tab-scoped session storage, while `AuthService` keeps the login token and roles in local storage. Route guards control page navigation, and the HTTP interceptor attaches the token to requests. The backend checks permissions when it receives each protected request. [Booking state](src/app/services/booking-flow.ts) · [Session service](src/app/services/auth.ts)
+**State and access.** Angular signals expose the current session and itinerary to components. `BookingFlowService` keeps the itinerary and booking ID in tab-scoped session storage, while `AuthService` keeps the login token and roles in local storage. The HTTP interceptor attaches the bearer token to API requests and handles expired sessions. [Booking state](src/app/services/booking-flow.ts) · [Session service](src/app/services/auth.ts)
 
 ### Directory tree
 
@@ -105,8 +136,6 @@ skyline-web/
 
 Run `npm run build` to compile the production bundle or `npm test` to start the configured Vitest runner. The booking walkthrough above exercises the browser and API together.
 
-## Booking and navigation flow
+## Booking state across pages
 
-- **Following a booking across pages.** When a traveler selects an itinerary, `BookingFlowService` keeps the flights, passenger count and booking ID in signals backed by `sessionStorage`. The seat screen uses the booking ID to load the reservation and the selected leg to fetch its cabin map. Seat and price changes go through the API. [Booking flow state](src/app/services/booking-flow.ts) · [Seat selector](src/app/components/seat-selector/seat-selector.ts)
-- **Leaving checkout.** From passenger entry through payment, the route guard asks before abandoning an unfinished step. If the traveler confirms, the app requests cancellation and clears the local flow. The paid confirmation page can be left freely. [Checkout guard](src/app/guards/leave-booking-guard.ts)
-- **Signing in and changing roles.** The auth service stores the token and roles in `localStorage`. The interceptor sends the bearer token and handles an expired session. The menu reflects the user's role. Protected pages redirect signed-out users to login and users with an ineligible role to the home page. The API enforces permissions on each protected request. [Route definitions](src/app/app.routes.ts) · [HTTP interceptor](src/app/interceptor/auth-interceptor.ts)
+The seat screen uses the booking ID to load the reservation and the selected leg to fetch its cabin map. Seat and price changes go through the API. [Booking flow state](src/app/services/booking-flow.ts) · [Seat selector](src/app/components/seat-selector/seat-selector.ts)
