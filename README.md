@@ -4,10 +4,7 @@ Skyline Web is the Angular frontend for Skyline, a flight booking platform. Trav
 
 ## Team contributions
 
-Laura and Joab built the browser application and the Spring Boot API together. A single booking brings their work together, from finding a connection with enough seats to recording the payment and showing the traveler a confirmation.
-
-- **Laura Camila Duarte Quiceno** built the home page, sign-in and registration, role-based navigation, customer booking history, and the airline and platform dashboards. She developed the passenger, luggage and extra-service forms. On the backend, her work included connecting-flight search, seat assignment, and releasing capacity when a booking is cancelled or expires.
-- **Joab Leandro Suárez Correa** connected airport lookup and one-way and round-trip search to the API, carried the selected itinerary across screens, and built the cabin seat selector, timed payment form and confirmation page. He added fleet and schedule lists to the airline dashboard. His backend work included persistence, JWT access control and the payment gateway used by checkout.
+Skyline Web was built jointly by Laura Camila Duarte Quiceno and Joab Leandro Suárez Correa.
 
 ## Run locally
 
